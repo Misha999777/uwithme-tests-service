@@ -1,6 +1,6 @@
 import {createReducer, on} from "@ngrx/store";
 import {TestSession} from "../../model/TestSession";
-import {selectQuestion, setSession} from "./student.actions";
+import {answerQuestion, selectQuestion, setSession} from "./student.actions";
 import {Question} from "../../model/Question";
 
 export interface StudentState {
@@ -14,7 +14,12 @@ export const initialState: StudentState = {
 }
 
 export const studentReducer = createReducer(
-        initialState,
-        on(setSession, (state, {session}) => ({testSession: session, selectedQuestion: session.questions[0]})),
-        on(selectQuestion, (state, {index}) => ({...state, selectedQuestion: state.testSession.questions[index]}))
+    initialState,
+    on(answerQuestion, (state, {questionId, answers}) => {
+        let userAnswers = {...state.testSession.userAnswersByQuestionId, [questionId]: answers};
+        let testSession = {...state.testSession, userAnswersByQuestionId: userAnswers};
+        return ({...state, testSession: testSession});
+    }),
+    on(setSession, (state, {session}) => ({...state, testSession: session, selectedQuestion: session.questions[0]})),
+    on(selectQuestion, (state, {index}) => ({...state, selectedQuestion: state.testSession.questions[index]}))
 );
