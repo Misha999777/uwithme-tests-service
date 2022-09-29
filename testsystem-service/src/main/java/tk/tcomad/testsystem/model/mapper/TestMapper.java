@@ -1,18 +1,15 @@
 package tk.tcomad.testsystem.model.mapper;
 
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 import tk.tcomad.testsystem.config.MapperConfiguration;
-import tk.tcomad.testsystem.model.api.TestApi;
-import tk.tcomad.testsystem.model.persistence.Test;
+import tk.tcomad.testsystem.model.domain.Test;
+import tk.tcomad.testsystem.model.persistence.TestDb;
 
 @Mapper(config = MapperConfiguration.class,
-        uses = {TestSessionMapper.class,
-                QuestionMapper.class})
+        uses = {QuestionMapper.class, TestSessionMapper.class})
 public interface TestMapper {
 
-    @Mapping(source = "testSessions", target = "testSessions", qualifiedByName = "toTestSessionApi")
-    TestApi toTestApi(Test test);
+    Test toDomain(TestDb test);
 
-    Test toTestDb(TestApi testApi);
+    TestDb toDb(Test testApi);
 }

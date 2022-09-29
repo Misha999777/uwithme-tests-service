@@ -2,6 +2,7 @@ package tk.tcomad.testsystem.service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -11,15 +12,14 @@ import java.util.stream.Collectors;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.mapstruct.Named;
 import org.springframework.stereotype.Service;
 import tk.tcomad.testsystem.exception.BadRequestException;
-import tk.tcomad.testsystem.exception.NotFoundException;
-import tk.tcomad.testsystem.model.api.TestSessionApi;
-import tk.tcomad.testsystem.model.persistence.Answer;
-import tk.tcomad.testsystem.model.persistence.Question;
-import tk.tcomad.testsystem.model.persistence.Test;
-import tk.tcomad.testsystem.model.persistence.TestSession;
+import tk.tcomad.testsystem.model.domain.Answer;
+import tk.tcomad.testsystem.model.domain.Question;
+import tk.tcomad.testsystem.model.domain.Test;
+import tk.tcomad.testsystem.model.domain.TestSession;
+import tk.tcomad.testsystem.model.mapper.TestMapper;
+import tk.tcomad.testsystem.model.mapper.TestSessionMapper;
 import tk.tcomad.testsystem.repository.TestRepository;
 import tk.tcomad.testsystem.repository.TestSessionRepository;
 
@@ -30,18 +30,23 @@ public class TestSessionService {
     @NonNull
     private final TestSessionRepository testSessionRepository;
     @NonNull
+    private final TestSessionMapper testSessionMapper;
+    @NonNull
     private final TestRepository testRepository;
+    @NonNull
+    private final TestMapper testMapper;
 
-    @SuppressWarnings("unused")
-    @Named("getTestId")
-    public String getTestId(Long testSessionId) {
-        return testSessionRepository.findById(testSessionId)
-                                    .orElseThrow(() -> new NotFoundException("TestSession not found"))
-                                    .getTestId();
+    public void removeCorrectAnswers(TestSession testSession) {
+        testSession.getQuestions()
+                   .stream()
+                   .map(Question::getAnswers)
+                   .flatMap(Collection::stream)
+                   .forEach(answer -> answer.setCorrect(false));
     }
 
-    public void saveTestSession(TestSession testSession, TestSessionApi userSession) {
+    public void saveTestSession(TestSession testSession, TestSession userSession) {
         Test test = testRepository.findById(testSession.getTestId())
+                                  .map(testMapper::toDomain)
                                   .orElseThrow();
         Set<Question> questions = test.getQuestions().stream()
                                       .filter(question -> testSession.getQuestions().contains(question))
@@ -55,11 +60,10 @@ public class TestSessionService {
                                                    .elapsedTime(elapsedTime(userSession.getStartTime(),
                                                                             test.getDurationMinutes()))
                                                    .score(score)
-                                                   .questions(questions)
                                                    .userAnswersByQuestionId(userAnswers)
                                                    .build();
 
-        testSessionRepository.save(testSessionToSave);
+        testSessionRepository.save(testSessionMapper.toDb(testSessionToSave));
     }
 
     private Integer elapsedTime(Instant startedTime, Integer duration) {
@@ -69,7 +73,7 @@ public class TestSessionService {
 
         Instant allowedTime = startedTime.plus(duration, ChronoUnit.MINUTES);
         if (allowedTime.isBefore(now)) {
-            throw new BadRequestException("");
+            throw new BadRequestException("Time exceeded");
         }
         return (int) difference.getEpochSecond() / 60;
     }

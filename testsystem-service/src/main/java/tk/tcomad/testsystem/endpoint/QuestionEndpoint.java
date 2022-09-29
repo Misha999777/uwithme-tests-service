@@ -3,6 +3,8 @@ package tk.tcomad.testsystem.endpoint;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import javax.transaction.Transactional;
+
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,13 +15,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tk.tcomad.testsystem.exception.NotFoundException;
-import tk.tcomad.testsystem.model.api.QuestionApi;
+import tk.tcomad.testsystem.model.domain.Question;
 import tk.tcomad.testsystem.model.mapper.QuestionMapper;
-import tk.tcomad.testsystem.model.persistence.Question;
+import tk.tcomad.testsystem.model.persistence.QuestionDb;
 import tk.tcomad.testsystem.repository.QuestionRepository;
 import tk.tcomad.testsystem.repository.TestRepository;
 
@@ -37,35 +38,36 @@ public class QuestionEndpoint {
     private final QuestionMapper questionMapper;
 
     @GetMapping
-    public List<QuestionApi> getTestQuestions(@PathVariable String testId) {
+    public List<Question> getTestQuestions(@PathVariable String testId) {
         return questionRepository.findAllByTestId(testId).stream()
-                                 .map(questionMapper::toQuestionApi)
+                                 .map(questionMapper::toDomain)
                                  .collect(Collectors.toList());
     }
 
     @GetMapping("/{questionId}")
-    public QuestionApi getQuestion(@PathVariable String testId, @PathVariable Long questionId) {
+    public Question getQuestion(@PathVariable String testId, @PathVariable Long questionId) {
         return questionRepository.findByTestIdAndId(testId, questionId)
-                                 .map(questionMapper::toQuestionApi)
+                                 .map(questionMapper::toDomain)
                                  .orElseThrow(() -> new NotFoundException("Question not found"));
     }
 
     @PostMapping
-    public QuestionApi saveQuestion(@PathVariable String testId, @RequestBody QuestionApi question) {
+    public Question saveQuestion(@PathVariable String testId, @RequestBody Question question) {
         if (!testRepository.existsById(testId)) {
             throw new NotFoundException("Test not found");
         }
 
         question.setTestId(testId);
 
-        Question toSave = questionMapper.toQuestionDb(question);
-        Question saved = questionRepository.save(toSave);
+        QuestionDb toSave = questionMapper.toDb(question);
+        QuestionDb saved = questionRepository.save(toSave);
 
-        return questionMapper.toQuestionApi(saved);
+        return questionMapper.toDomain(saved);
     }
 
     @DeleteMapping("/{questionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void deleteQuestion(@PathVariable String testId, @PathVariable Long questionId) {
         questionRepository.deleteByTestIdAndId(testId, questionId);
     }
