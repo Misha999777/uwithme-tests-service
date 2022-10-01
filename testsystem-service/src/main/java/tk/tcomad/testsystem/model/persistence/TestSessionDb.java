@@ -2,7 +2,6 @@ package tk.tcomad.testsystem.model.persistence;
 
 import java.io.Serializable;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -11,13 +10,13 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
-import javax.persistence.ManyToMany;
 
 import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
 import lombok.Data;
 import org.hibernate.annotations.Type;
 import org.hibernate.annotations.TypeDef;
 import org.hibernate.annotations.TypeDefs;
+import tk.tcomad.testsystem.model.domain.Question;
 
 @Entity
 @TypeDefs({
@@ -25,8 +24,6 @@ import org.hibernate.annotations.TypeDefs;
 })
 @Data
 public class TestSessionDb implements Serializable {
-
-    private final static long serialVersionUID = 13254083253534L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,8 +39,9 @@ public class TestSessionDb implements Serializable {
 
     private Float score;
 
-    @ManyToMany
-    private List<QuestionDb> questions;
+    @Type(type = "jsonb")
+    @Column(columnDefinition = "jsonb")
+    private Set<Question> questionSnapshots;
 
     @Type(type = "jsonb")
     @Column(columnDefinition = "jsonb")
